@@ -1,0 +1,14 @@
+# .venv (Python 3.13): Core AI export, runtime, checks. Forge's requirements-conversion.txt; the builder patches
+# coreai-opt internals, so keep these versions.
+coreai-core==1.0.0b2
+coreai-opt==0.2.1
+coreai-torch==0.4.2
+torch==2.11.0
+coremltools==9.0
+numpy==2.3.5
+safetensors==0.7.0
+scipy==1.18.1
+# tokenizer, calibration data, downloads
+tokenizers==0.23.2
+datasets==5.2.0
+huggingface_hub>=1.19

@@ -1,0 +1,13 @@
+qwen3.5-0.8b-ane
+Copyright 2026 the qwen3.5-0.8b-ane authors (Luoke Labs). Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project uses or derives from:
+
+- Qwen3.5-0.8B-Base (https://huggingface.co/Qwen/Qwen3.5-0.8B-Base), Copyright Alibaba Cloud, Apache License 2.0.
+- ANEMLL Forge (https://github.com/Anemll/anemll-forge), Copyright (c) 2026 ANEMLL contributors, MIT License.
+  Not vendored: scripts/setup.sh clones it into third_party/. export/tree_build.py builds on and adapts its
+  coreai/qwen38_coreai_build.py; quant/gptq.sh runs its scripts/qwen38_gptq_27b.py; tree_ane.py uses its Swift bridge;
+  eval/quality.py follows the metrics of its scripts/m6_kl512_eval.py.
+- MLX and mlx-lm (https://github.com/ml-explore), MIT License: GPU comparison and quality evaluation.
+- WikiText-2 (Salesforce/wikitext) and Chinese Wikipedia (wikimedia/wikipedia), CC BY-SA: calibration and evaluation
+  text, downloaded by quant/calib_data.py; nothing from them is stored in this repository.

@@ -1,0 +1,7 @@
+# .venv-gptq: the versions the 4-bit weights were made with (needs transformers with Qwen3_5ForConditionalGeneration)
+torch==2.14.0
+transformers==5.17.0
+tokenizers==0.23.2
+numpy==2.4.6
+scipy==1.17.1
+safetensors==0.8.0

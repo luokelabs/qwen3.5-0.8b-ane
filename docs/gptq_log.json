@@ -1,0 +1,461 @@
+{
+ "format": "LUT4 per-tensor + pcs",
+ "method": "gptq",
+ "basis": "plain",
+ "plan": false,
+ "mixer": "LUT4 per-tensor + pcs",
+ "aw": true,
+ "asym": true,
+ "lr_rank": 0,
+ "lr_parts": [
+  "attn",
+  "gdn"
+ ],
+ "lr_iters": 1,
+ "cal_mix": "zh_cal_rows.npy:64",
+ "ncal": 128,
+ "kv": "INT8 per-channel",
+ "head": "LUT4 per-tensor + pcs",
+ "layers": [
+  {
+   "gate": 17.546487740905082,
+   "up": 17.88259327391933,
+   "down": 17.102734594345726,
+   "mlp_out": 16.247884349078156,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 0,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 21.217320360562542,
+    "linear_attn.in_proj_z": 24.235773867335865,
+    "linear_attn.out_proj": 20.418016457720142
+   }
+  },
+  {
+   "gate": 18.0202147595777,
+   "up": 18.180337162091647,
+   "down": 16.90322757338609,
+   "mlp_out": 15.582500765383738,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 1,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 22.743355473206442,
+    "linear_attn.in_proj_z": 24.456474997605227,
+    "linear_attn.out_proj": 21.63322526835366
+   }
+  },
+  {
+   "gate": 18.33635385467582,
+   "up": 18.11321591232462,
+   "down": 16.623413928063208,
+   "mlp_out": 17.147597143725605,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 2,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 23.676535217462774,
+    "linear_attn.in_proj_z": 26.130447318966276,
+    "linear_attn.out_proj": 20.628690349350624
+   }
+  },
+  {
+   "gate": 18.191613968591106,
+   "up": 18.388719760907733,
+   "down": 16.724985944124768,
+   "mlp_out": 15.708448597255785,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 3,
+   "mixer": {
+    "self_attn.q_proj": 29.569899110574593,
+    "self_attn.k_proj": 28.08139200961437,
+    "self_attn.v_proj": 27.206870557998354,
+    "self_attn.o_proj": 20.105544644394108
+   }
+  },
+  {
+   "gate": 18.116341257068434,
+   "up": 18.186926926960247,
+   "down": 17.02312452744245,
+   "mlp_out": 16.042819668136893,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 4,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 25.439774720233117,
+    "linear_attn.in_proj_z": 27.02891127062656,
+    "linear_attn.out_proj": 19.245568043550115
+   }
+  },
+  {
+   "gate": 18.106796968203856,
+   "up": 18.086387283264397,
+   "down": 17.17519060805953,
+   "mlp_out": 15.73221019109984,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 5,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 25.466238292666024,
+    "linear_attn.in_proj_z": 26.148457140324144,
+    "linear_attn.out_proj": 18.552150335054385
+   }
+  },
+  {
+   "gate": 17.47309235492462,
+   "up": 17.169764440111763,
+   "down": 16.441510238140438,
+   "mlp_out": 15.49417430225814,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 6,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 24.526699335983334,
+    "linear_attn.in_proj_z": 27.165406692864444,
+    "linear_attn.out_proj": 16.231599387562298
+   }
+  },
+  {
+   "gate": 17.994463330424708,
+   "up": 18.020038771101742,
+   "down": 17.290516922579194,
+   "mlp_out": 15.784499662533841,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 7,
+   "mixer": {
+    "self_attn.q_proj": 28.293911938875524,
+    "self_attn.k_proj": 25.530835636005342,
+    "self_attn.v_proj": 25.58288915404559,
+    "self_attn.o_proj": 17.248681263007423
+   }
+  },
+  {
+   "gate": 17.822045553209065,
+   "up": 17.91551138423717,
+   "down": 17.559213433465604,
+   "mlp_out": 15.669491282845357,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 8,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 25.824619061205482,
+    "linear_attn.in_proj_z": 27.40326368504823,
+    "linear_attn.out_proj": 18.543269666177356
+   }
+  },
+  {
+   "gate": 17.63937227879905,
+   "up": 17.799293565737166,
+   "down": 16.660649248520635,
+   "mlp_out": 15.445351858485182,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 9,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 23.444603805875694,
+    "linear_attn.in_proj_z": 26.36557928391966,
+    "linear_attn.out_proj": 18.82348450825782
+   }
+  },
+  {
+   "gate": 17.73927338325784,
+   "up": 16.848367929484212,
+   "down": 16.735958510240348,
+   "mlp_out": 15.607505793722892,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 10,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 23.62339710652824,
+    "linear_attn.in_proj_z": 28.762031155391217,
+    "linear_attn.out_proj": 18.44463340098787
+   }
+  },
+  {
+   "gate": 17.566770613110034,
+   "up": 17.469580439587478,
+   "down": 16.562589984800695,
+   "mlp_out": 15.949122893425933,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 11,
+   "mixer": {
+    "self_attn.q_proj": 28.04894716180799,
+    "self_attn.k_proj": 22.98400761111879,
+    "self_attn.v_proj": 23.33665059374447,
+    "self_attn.o_proj": 19.307328561922322
+   }
+  },
+  {
+   "gate": 16.86262836668297,
+   "up": 17.5506509419194,
+   "down": 17.11163744226547,
+   "mlp_out": 16.222933285168924,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 12,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 24.68890318291955,
+    "linear_attn.in_proj_z": 27.291432084748692,
+    "linear_attn.out_proj": 18.674899575666174
+   }
+  },
+  {
+   "gate": 17.105818811517043,
+   "up": 17.55173021381361,
+   "down": 16.806768746882113,
+   "mlp_out": 16.632560019476877,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 13,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 24.777391573427426,
+    "linear_attn.in_proj_z": 27.398318868121365,
+    "linear_attn.out_proj": 19.93598359817976
+   }
+  },
+  {
+   "gate": 16.258197361845422,
+   "up": 16.64750396002845,
+   "down": 13.533049308356684,
+   "mlp_out": 11.850294380879626,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 14,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 24.673427528730507,
+    "linear_attn.in_proj_z": 28.394647756065638,
+    "linear_attn.out_proj": 19.310852424442306
+   }
+  },
+  {
+   "gate": 16.238702579989763,
+   "up": 16.569971210180018,
+   "down": 14.408109157658807,
+   "mlp_out": 15.524307692985817,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 15,
+   "mixer": {
+    "self_attn.q_proj": 28.880252824514045,
+    "self_attn.k_proj": 25.69899516798545,
+    "self_attn.v_proj": 26.391572091083834,
+    "self_attn.o_proj": 20.25821010508682
+   }
+  },
+  {
+   "gate": 16.62736617598902,
+   "up": 17.526252380248415,
+   "down": 16.190338347287454,
+   "mlp_out": 16.636181260966946,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 16,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 26.735845685255235,
+    "linear_attn.in_proj_z": 28.020805380863436,
+    "linear_attn.out_proj": 20.40180923771735
+   }
+  },
+  {
+   "gate": 17.035526364713945,
+   "up": 17.80857243079952,
+   "down": 16.671446862298613,
+   "mlp_out": 16.882426990183244,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 17,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 26.85842341844984,
+    "linear_attn.in_proj_z": 27.28010715216241,
+    "linear_attn.out_proj": 20.430683195145086
+   }
+  },
+  {
+   "gate": 17.21069675822388,
+   "up": 17.90281822114575,
+   "down": 14.789096831821201,
+   "mlp_out": 16.580317768852446,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 18,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 27.690636108483165,
+    "linear_attn.in_proj_z": 28.12577246540629,
+    "linear_attn.out_proj": 21.117763798058213
+   }
+  },
+  {
+   "gate": 17.17342068248307,
+   "up": 17.879977242421685,
+   "down": 14.326900366340523,
+   "mlp_out": 16.073856580925042,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 19,
+   "mixer": {
+    "self_attn.q_proj": 28.944856619179056,
+    "self_attn.k_proj": 28.525845634420556,
+    "self_attn.v_proj": 28.26197229340825,
+    "self_attn.o_proj": 20.34500929708859
+   }
+  },
+  {
+   "gate": 17.564601421953014,
+   "up": 17.927789373858282,
+   "down": 16.858823114162394,
+   "mlp_out": 16.617478021331724,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 20,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 26.932012972636088,
+    "linear_attn.in_proj_z": 28.12790501524718,
+    "linear_attn.out_proj": 18.821738040445666
+   }
+  },
+  {
+   "gate": 17.371005384918732,
+   "up": 17.951487699604634,
+   "down": 16.641912000308142,
+   "mlp_out": 16.420086307763874,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 21,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 27.249340578051154,
+    "linear_attn.in_proj_z": 27.52232317646986,
+    "linear_attn.out_proj": 18.741558113361904
+   }
+  },
+  {
+   "gate": 16.76317556223465,
+   "up": 17.557551009939456,
+   "down": 14.386887553941852,
+   "mlp_out": 18.08333330259626,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 22,
+   "mixer": {
+    "linear_attn.in_proj_qkv": 27.645520988177154,
+    "linear_attn.in_proj_z": 27.636291674072897,
+    "linear_attn.out_proj": 18.69984613011927
+   }
+  },
+  {
+   "gate": 16.55183553807324,
+   "up": 17.020636967515152,
+   "down": 11.430710874886783,
+   "mlp_out": 21.079897345512993,
+   "specs": {
+    "gate": "LUT4 per-tensor + pcs",
+    "up": "LUT4 per-tensor + pcs",
+    "down": "LUT4 per-tensor + pcs"
+   },
+   "basis": "plain",
+   "layer": 23,
+   "mixer": {
+    "self_attn.q_proj": 29.0943784401906,
+    "self_attn.k_proj": 27.55959031494187,
+    "self_attn.v_proj": 33.42703574266628,
+    "self_attn.o_proj": 21.98974663747417
+   }
+  }
+ ],
+ "head_snr": 23.72696053795137,
+ "ppl_quant": 14.614316389535986
+}
