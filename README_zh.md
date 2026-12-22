@@ -5,7 +5,8 @@
 
 > 螺壳实验室的研究性发布，不保证支持和更新。
 
-[English](README.md) · 结果：[docs/results.md](docs/results.md) · 工程笔记：[docs/engineering_notes.md](docs/engineering_notes.md) ·
+[English](README.md) · 模型权重：[Hugging Face](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE) ·
+结果：[docs/results.md](docs/results.md) · 工程笔记：[docs/engineering_notes.md](docs/engineering_notes.md) ·
 相关项目：[qwen3-asr-ane](https://github.com/luokelabs/qwen3-asr-ane)、[qwen3.5-9b-ane](https://github.com/luokelabs/qwen3.5-9b-ane)
 
 | iPhone 17 Pro Max，整理一句口述文字（4 句，两边都是 4 位） | ANE | GPU，MLX Swift |
@@ -14,7 +15,8 @@
 | 缓存提示词前缀 + 用转写原文当草稿 | **59–103 ms** | 126–175 ms |
 | 每句净耗电 | **约 0.48 J** | 约 1.31 J |
 
-转换后的模型 368 MB。权重没有上传，按下面的步骤自己做。
+转换后的模型 368 MB，另有 485 MB 的词嵌入表。两者都可以从
+[luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE) 下载，也可以按下面的步骤自己做。
 
 ## 里面有什么
 

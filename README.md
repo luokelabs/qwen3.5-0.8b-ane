@@ -6,7 +6,8 @@ tokens, so drafts and candidate branches are verified without restoring the recu
 
 > Research release from Luoke Labs. No support or update guarantees.
 
-[中文说明](README_zh.md) · Results: [docs/results.md](docs/results.md) · Notes: [docs/engineering_notes.md](docs/engineering_notes.md) ·
+[中文说明](README_zh.md) · Model weights: [Hugging Face](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE) ·
+Results: [docs/results.md](docs/results.md) · Notes: [docs/engineering_notes.md](docs/engineering_notes.md) ·
 Sister projects: [qwen3-asr-ane](https://github.com/luokelabs/qwen3-asr-ane), [qwen3.5-9b-ane](https://github.com/luokelabs/qwen3.5-9b-ane)
 
 | iPhone 17 Pro Max, cleaning up a dictated sentence (4 sentences, 4-bit both sides) | ANE | GPU, MLX Swift |
@@ -15,7 +16,9 @@ Sister projects: [qwen3-asr-ane](https://github.com/luokelabs/qwen3-asr-ane), [q
 | Prompt prefix cached + transcript as draft | **59–103 ms** | 126–175 ms |
 | Net energy per sentence | **≈0.48 J** | ≈1.31 J |
 
-The converted model is 368 MB. The weights are not uploaded; build them with the steps below.
+The converted model is 368 MB, plus a 485 MB embedding table. Download both from
+[luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE), or build them
+with the steps below.
 
 ## What is in here
 
