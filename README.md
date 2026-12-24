@@ -6,6 +6,8 @@ tokens, so drafts and candidate branches are verified without restoring the recu
 
 > Research release from Luoke Labs. No support or update guarantees.
 
+Full write-up and results: [Voice transcription and cleanup on the iPhone ANE](https://luoke.ai/blog/iphone-asr-tidy-ane-vs-gpu?utm_source=github&utm_medium=referral)
+
 [中文说明](README_zh.md) · Model weights: [Hugging Face](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE) ·
 Results: [docs/results.md](docs/results.md) · Notes: [docs/engineering_notes.md](docs/engineering_notes.md) ·
 Sister projects: [qwen3-asr-ane](https://github.com/luokelabs/qwen3-asr-ane), [qwen3.5-9b-ane](https://github.com/luokelabs/qwen3.5-9b-ane)
