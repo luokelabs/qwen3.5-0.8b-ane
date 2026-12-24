@@ -5,6 +5,8 @@
 
 > 螺壳实验室的研究性发布，不保证支持和更新。
 
+完整文章和数据：[在 iPhone 的 ANE 上完成语音转写和整理](https://luoke.ai/zh/blog/iphone-asr-tidy-ane-vs-gpu?utm_source=github&utm_medium=referral)
+
 [English](README.md) · 模型权重：[Hugging Face](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE) ·
 结果：[docs/results.md](docs/results.md) · 工程笔记：[docs/engineering_notes.md](docs/engineering_notes.md) ·
 相关项目：[qwen3-asr-ane](https://github.com/luokelabs/qwen3-asr-ane)、[qwen3.5-9b-ane](https://github.com/luokelabs/qwen3.5-9b-ane)
