@@ -56,9 +56,16 @@ if mode == "ane":
         """known: tokens to commit (ends with the model's newest token); draft: guesses after it.
         Returns argmax after the last known token and after each draft token."""
         nodes = [Node(t, i - 1) for i, t in enumerate(known + draft)]
-        lg, _ = m.run(nodes, len(known))
         k = len(known)
+        lg, _ = m.run(nodes, 0 if m.lazy else k)
         return [int(np.argmax(lg[r])) for r in range(k - 1, k + len(draft))]
+
+    def settle(known, right):
+        """Commits the known and the right draft tokens of the last call; returns what the next call still has to run."""
+        if not m.lazy:
+            return right
+        m.accept(len(known) + len(right) - 1)
+        return right[-1:]
 else:
     import mlx.core as mx
     from mlx_lm import load
@@ -109,6 +116,9 @@ else:
         put(st["c"], saved)
         return out
 
+    def settle(known, right):
+        return right
+
 
 def propose(out, raw, n):
     if n <= 0:
@@ -136,8 +146,9 @@ def generate(prompt_ids, raw_ids, use_draft):
         acc = 0
         while acc < len(draft) and pred[acc] == draft[acc]:
             acc += 1
-        known = draft[:acc] + [pred[acc]]
-        out += known
+        right = draft[:acc] + [pred[acc]]
+        out += right
+        known = settle(known, right)
     return dec(out).split("\n")[0].strip(), len(out), calls
 
 

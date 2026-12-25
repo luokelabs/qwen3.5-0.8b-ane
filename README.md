@@ -1,6 +1,6 @@
 # Qwen3.5-0.8B on the Apple Neural Engine
 
-Scripts that turn **Qwen3.5-0.8B-Base** (Gated DeltaNet + attention) into 4-bit Core AI programs for the **Apple Neural
+Scripts that turn **Qwen3.5-0.8B-Base** (Gated DeltaNet + attention) into 4-bit / 8-bit Core AI programs for the **Apple Neural
 Engine (ANE)** of a Mac or an iPhone, plus a small Python runtime to check and time them. One call takes a *tree* of
 tokens, so drafts and candidate branches are verified without restoring the recurrent state.
 
@@ -18,19 +18,24 @@ Sister projects: [qwen3-asr-ane](https://github.com/luokelabs/qwen3-asr-ane), [q
 | Prompt prefix cached + transcript as draft | **59–103 ms** | 126–175 ms |
 | Net energy per sentence | **≈0.48 J** | ≈1.31 J |
 
-The converted model is 368 MB, plus a 485 MB embedding table. Download both from
+Measured on 2026-12-21 with the first release, which was 4-bit throughout. Since 2026-12-25 the first 8 layers are 8-bit:
+Chinese multiple-choice questions (CMMLU) go from 48.3% to 52.5% (bf16: 53.9%), English ones (MMLU) stay the same within
+the error, and the four sentences take 60–129 ms. Energy was not measured again.
+
+The converted model is 446 MB, plus a 485 MB embedding table. Download both from
 [luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE](https://huggingface.co/luokelabs/Qwen3.5-0.8B-Base-CoreAI-ANE), or build them
 with the steps below.
 
 ## What is in here
 
 - `quant/calib_data.py`, `quant/gptq.sh`: calibration rows and the 4-bit GPTQ recipe (runs ANEMLL Forge's GPTQ).
-  `quant/rtn_export.py` is the round-to-nearest baseline.
-- `export/tree_build.py`: the model rewrite and Core AI export: tree entries `t2 t8 t12 t24 t32` and a prefill entry `p64`.
+  `quant/early_int8.py` then puts the first 8 layers in 8-bit. `quant/rtn_export.py` is the round-to-nearest baseline.
+- `export/tree_build.py`: the model rewrite and Core AI export: tree entries `t2 t8 t12 t32` and a prefill entry `p64`.
 - `tree_ane.py`: the runtime (IOSurface buffers bound once, KV history and DeltaNet state on the host).
 - `check.py`: compares every compiled entry with `t8`. Run it on each new chip or macOS build.
 - `tidy.py`: the example above on the Mac, on the ANE or with MLX on the GPU.
-- `eval/`: speed per token and per call; KL, top-1 agreement and perplexity of a quantized export against bf16.
+- `eval/`: speed per token and per call; KL, top-1 agreement and perplexity of a quantized export against bf16;
+  CMMLU and MMLU through the compiled programs (`public.py`).
 - `scripts/`: setup, download, the full chain (`build.sh`), a memory watchdog for heavy jobs.
 
 ## Build it
@@ -54,7 +59,7 @@ Quality against bf16 (`work/data/zh` holds the Chinese rows; `quality.py prep` m
 
 ```bash
 .venv-mlx/bin/python eval/quality.py ref models/Qwen3.5-0.8B-Base work/data/zh
-.venv-mlx/bin/python eval/fq_eval.py models/Qwen3.5-0.8B-Base work/gptq/export/lut4_gptq_aw_asym_mix128 work/data/zh zh.json
+.venv-mlx/bin/python eval/fq_eval.py models/Qwen3.5-0.8B-Base work/gptq/export/lut4_gptq_mix128_int8first8 work/data/zh zh.json
 ```
 
 ## How it works
@@ -63,13 +68,14 @@ Quality against bf16 (`work/data/zh` holds the Chinese rows; `quality.py prep` m
   form a token tree. The ancestor matrix replaces the causal triangle in the chunked delta rule and in the attention
   mask, and the short convolution picks its three previous tokens through per-row selections. Every branch gets the
   result it would get as a plain sequence.
-- **Commit inside the call.** A path from the root can be marked as committed; the call returns the recurrent state after
-  that path. Everything else is exploration and leaves no trace, so a rejected draft costs nothing to undo. (On the GPU
+- **Commit after the call.** A call leaves the state alone and returns what each row adds to the recurrent state; the host
+  adds the rows that turned out right. A rejected draft costs nothing to undo, and an accepted one does not run again. (On the GPU
   the DeltaNet state cannot be trimmed, so verifying a draft takes two calls.)
 - **Host-owned state.** The KV history and DeltaNet states are inputs, and calls return only new rows. Caching a prompt
   prefix is a copy of the small recurrent states; KV rows stay where they are.
-- **4-bit.** One 16-entry table per matrix and a scale per output row, GPTQ with 64 English + 64 Chinese rows. Calibrated
-  on English only, the model falls apart on Chinese.
+- **4-bit and 8-bit.** Layers 8–23 and the head: one 16-entry table per matrix and a scale per output row, GPTQ with 64
+  English + 64 Chinese rows. Calibrated on English only, the model falls apart on Chinese. Layers 0–7: 8-bit, rounded to
+  nearest, because most of the 4-bit loss on Chinese comes from them ([measurements](docs/results.md)).
 
 ## Limitations
 
@@ -80,6 +86,9 @@ Quality against bf16 (`work/data/zh` holds the Chinese rows; `quality.py prep` m
 - Chains deeper than 8 rows in one tree call lose fp16 precision; the runtime splits longer ones or uses `p64`.
 - KV history of 2048 rows. Greedy decoding only in the example.
 - This is the base model with a few-shot prompt, tested on four English sentences. It is not a general text-cleaning model.
+  The prompt is for English only: with it the model, bf16 included, translates most Chinese sentences into English.
+- **The runtime and the weights go together.** Weights from 2026-12-25 on need the runtime of the same date or later. The
+  new runtime still loads older builds.
 - Programs of 12 or more layers fail at run time (`no procedureInfo entry found`), hence 3 chunks of 8.
 - Core AI loading can fail with `nilError` after macOS evicts compiled programs: `python fix_cache.py <build dir>`.
 

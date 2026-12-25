@@ -2,22 +2,29 @@
 
 State = committed tokens only: KV history rows [0, pos), the DeltaNet states (rec, last 3 conv rows) and the last
 committed token's logits. One call takes a token tree under that state. Rows on the commit chain (rows 0..commit-1, a
-path from the root) become committed in the same call; every other row is exploration and changes nothing, so drafts
+path from the root) become committed with the call; every other row is exploration and changes nothing, so drafts
 and candidate branches never need a state restore.
+
+The call returns what each row adds to the DeltaNet states (kh, vn, cum) and the host adds the committed rows, so rows
+can also be committed after the logits were read: run(nodes, 0), then accept(n) for a chain whose first n rows were
+right. No row has to run twice. Builds made before 2026-12-24 return the committed state itself (rec_out) and take the
+commit chain as an input (cmask, clast); they still load, with `lazy` False and no accept().
 
     m = TreeModel("models/Qwen3.5-0.8B-ANE-tree")
     logits, lse = m.feed(ids)                                   # commit a prompt, last token's logits
     lg, _ = m.run([Node(t, i - 1) for i, t in enumerate(known + draft)], len(known))
     s = m.snapshot(); m.restore(s)                              # prefix cache: rec / conv copies, KV rows stay
 """
+import ctypes
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
 
-from paths import BRIDGE, SRC_MODEL                            # also sets the environment Forge reads
+from paths import BRIDGE, ROOT, SRC_MODEL                            # also sets the environment Forge reads
 
 sys.path.insert(0, str(BRIDGE))
 import coreai_bridge as B  # noqa: E402
@@ -40,6 +47,34 @@ def embed_table():
         with safe_open(str(SRC_MODEL / f), framework="pt") as t:
             np.save(path, t.get_tensor(name).to(torch.float16).numpy())
     return np.load(path, mmap_mode="r")
+
+
+
+class FoldLayer(ctypes.Structure):                              # struct Layer in fold.c
+    _fields_ = [(n, ctypes.c_void_p) for n in ("rec", "k", "v", "g")] + [
+        ("rs", ctypes.c_ssize_t * 2), ("ks", ctypes.c_ssize_t * 3), ("vs", ctypes.c_ssize_t * 2), ("gs", ctypes.c_ssize_t * 2)]
+
+
+def fold_lib():
+    src, lib = ROOT / "fold.c", ROOT / "build/libfold.dylib"
+    if not lib.exists() or lib.stat().st_mtime < src.stat().st_mtime:
+        lib.parent.mkdir(exist_ok=True)
+        tmp = lib.with_suffix(f".{os.getpid()}")
+        subprocess.run(["clang", "-O3", "-ffast-math", "-mcpu=native", "-dynamiclib", "-o", str(tmp), str(src)], check=True)
+        tmp.rename(lib)
+    return ctypes.CDLL(str(lib))
+
+
+def fold_layers(rec, k, v, g):
+    """fold.c's arguments for one entry; the buffers stay where they are, so this is done once."""
+    st = lambda a, n: tuple(x // 2 for x in a.strides[:n])  # noqa: E731
+    out = (FoldLayer * len(rec))()
+    for x, r_, k_, v_, g_ in zip(out, rec, k, v, g):
+        assert r_.dtype == k_.dtype == v_.dtype == g_.dtype == np.float16 and r_.strides[2] == v_.strides[2] == 2
+        x.rec, x.k, x.v, x.g = (a.ctypes.data for a in (r_, k_, v_, g_))
+        x.rs[:], x.ks[:], x.vs[:], x.gs[:] = st(r_, 2), st(k_, 3), st(v_, 2), st(g_, 2)
+    return out
+
 
 NEG = -1e4
 # A chain deeper than 8 rows inside one tree call loses fp16 precision (the gate products of the single-block delta rule
@@ -80,16 +115,19 @@ class TreeModel:
         for T in self.Ts:
             fn = {i: m.function(f"t{T}") for i, (m, _) in enumerate(chunks)}
             hf = head.function(f"t{T}")
-            io = {n: fn[0].buffer("input", n) for n in ("x", "cos", "sin", "anc", "tsel", "cmask", "clast")}
+            own = [n for n in ("cos", "sin", "anc", "tsel", "cmask", "clast") if n in fn[0].inputs]
+            self.lazy = "cmask" not in own
+            state = ("rows", "kh", "vn", "cum") if self.lazy else ("rows", "rec_out")
+            io = {n: fn[0].buffer("input", n) for n in ["x"] + own}
             binds, x, outs_all = [], io["x"], {}
             for i, (_, ch) in enumerate(chunks):
                 y = fn[i + 1].buffer("input", "x") if i + 1 < len(chunks) else hf.buffer("input", "x")
-                ins = {"x": x, "mask": self.mask, **{n: io[n] for n in ("cos", "sin", "anc", "tsel", "cmask", "clast")}}
+                ins = {"x": x, "mask": self.mask, **{n: io[n] for n in own}}
                 outs = {"y": y}
                 for j in ch["gdn_j"]:
                     ins[f"conv{j}"], ins[f"rec{j}"] = self.conv[(i, j)], self.rec[(i, j)]
-                    outs[f"rows{j}"] = outs_all[(i, "rows", j)] = fn[i].buffer("output", f"rows{j}")
-                    outs[f"rec_out{j}"] = outs_all[(i, "rec_out", j)] = fn[i].buffer("output", f"rec_out{j}")
+                    for s_ in state:
+                        outs[f"{s_}{j}"] = outs_all[(i, s_, j)] = fn[i].buffer("output", f"{s_}{j}")
                 for j in ch["att_j"]:
                     ins[f"k{j}"], ins[f"v{j}"] = self.kv[(i, "k", j)], self.kv[(i, "v", j)]
                     for s in "kv":
@@ -100,6 +138,11 @@ class TreeModel:
             binds.append(hf.bind({"x": x}, ho))
             self.e[T] = {"plan": B.Plan(binds), "io": {k: v.np for k, v in io.items()}, "out": {k: v.np for k, v in outs_all.items()},
                          "head": {k: v.np for k, v in ho.items()}, "keep": (io, outs_all, ho, x)}
+            if self.lazy:
+                self.fold = fold_lib().fold
+                o = self.e[T]["out"]
+                self.e[T]["fold"] = fold_layers([b.np for b in self.rec.values()],
+                                                *([o[(i, s, j)] for i, j in self.rec] for s in ("kh", "vn", "cum")))
         self.p = {}
         for TP in man.get("PTs", []):
             fn = {i: m.function(f"p{TP}") for i, (m, _) in enumerate(chunks)}
@@ -136,6 +179,7 @@ class TreeModel:
         for b in list(self.rec.values()) + list(self.conv.values()):
             b.np[...] = 0
         self.pos, self.last = 0, None          # last: (logits row fp32, lse) of the last committed token
+        self.tried = None                      # the last call, while accept() can still commit its rows
 
     def snapshot(self):
         return {"pos": self.pos, "last": self.last, "rec": {k: b.np.copy() for k, b in self.rec.items()},
@@ -146,7 +190,7 @@ class TreeModel:
             b.np[...] = s["rec"][k]
         for k, b in self.conv.items():
             b.np[...] = s["conv"][k]
-        self.pos, self.last = s["pos"], s["last"]
+        self.pos, self.last, self.tried = s["pos"], s["last"], None
 
     # ---- one call ------------------------------------------------------------------------------------------------
     def run(self, nodes, commit, T=None):
@@ -190,11 +234,12 @@ class TreeModel:
         m = self.mask.np
         m[...] = NEG
         m[0, :self.pos] = 0
-        io["cmask"][...] = 0
-        io["clast"][...] = 0
-        if commit:
-            io["cmask"][0, :commit] = 1
-            io["clast"][0, commit - 1] = 1
+        if not self.lazy:
+            io["cmask"][...] = 0
+            io["clast"][...] = 0
+            if commit:
+                io["cmask"][0, :commit] = 1
+                io["clast"][0, commit - 1] = 1
         e["plan"].run()
         self.calls += 1
         h = e["head"]
@@ -202,24 +247,41 @@ class TreeModel:
         mx = pm.max(1, keepdims=True)
         lse = (mx + np.log((ps * np.exp(pm - mx)).sum(1, keepdims=True)))[:, 0]
         logits = h["logits"][:n]
+        self.tried = (e, logits, lse, [nd.parent for nd in nodes])
         if commit:
-            out = e["out"]
+            self._commit(commit)
+        return logits, lse
+
+    def accept(self, n):
+        """Commit rows 0..n-1 of the last run(nodes, 0), which must be a chain from the root."""
+        if not self.lazy or self.tried is None:
+            raise RuntimeError("accept() needs a build that returns kh / vn / cum, right after run(nodes, 0)")
+        if n:
+            self._commit(n)
+
+    def _commit(self, n):
+        e, logits, lse, parents = self.tried
+        out = e["out"]
+        self.tried = None
+        assert parents[:n] == list(range(-1, n - 1)), "committed rows must be a chain from the root"
+        if self.lazy:
+            nv, dk, dv = next(iter(self.rec.values())).np.shape
+            self.fold(e["fold"], len(self.rec), nv, dk, dv, n)
+        else:
             for (i, j), b in self.rec.items():
                 b.np[...] = out[(i, "rec_out", j)]
-            for (i, j), b in self.conv.items():
-                rows = out[(i, "rows", j)]               # [history 3 ; this call's T rows]
-                seq = np.concatenate([b.np, rows[3:3 + commit]], 0)
-                b.np[...] = seq[-3:]
-            for (i, s, j), b in self.kv.items():
-                b.np[:, self.pos:self.pos + commit] = out[(i, s, j)][:, :commit]
-            self.pos += commit
-            self.last = (logits[commit - 1].astype(np.float32), float(lse[commit - 1]))
-        return logits, lse
+        for (i, j), b in self.conv.items():
+            b.np[...] = out[(i, "rows", j)][n:n + 3]     # rows = [history 3 ; this call's T rows]
+        for (i, s, j), b in self.kv.items():
+            b.np[:, self.pos:self.pos + n] = out[(i, s, j)][:, :n]
+        self.pos += n
+        self.last = (logits[n - 1].astype(np.float32), float(lse[n - 1]))
 
     def prefill(self, ids):
         """Commit up to TP ids of one sequence through the p<TP> entry; head on the last row only."""
         n = len(ids)
         TP = next(t for t in sorted(self.p) if t >= n)
+        self.tried = None
         e = self.p[TP]
         io = e["io"]
         io["x"][...] = 0

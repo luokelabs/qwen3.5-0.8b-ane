@@ -1,5 +1,5 @@
 #!/bin/bash
-# 4-bit GPTQ of Qwen3.5-0.8B-Base with ANEMLL Forge's qwen38_gptq_27b.py (sequential, layer by layer, on the GPU via MPS).
+# Step 1 of the weights (step 2: quant/early_int8.py): 4-bit GPTQ of Qwen3.5-0.8B-Base with ANEMLL Forge's qwen38_gptq_27b.py (sequential, layer by layer, on the GPU via MPS).
 #   quant/gptq.sh [tag] [ENV=value ...]        -> <Q08_WORK>/gptq/export/<tag>/layer_NN[_mixer].safetensors, lm_head.safetensors
 # MLP, mixers and head: one 16-entry LUT per matrix + a scale per output row. Attention k / v: INT8 per channel.
 # AW=1 ASYM=1: each matrix targets the bf16 model's output, computed from the quantized model's input.

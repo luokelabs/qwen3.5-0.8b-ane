@@ -23,7 +23,7 @@ FORGE = _p("FORGE_DIR", ROOT / "third_party/anemll-forge")
 FORGE_SCRIPTS = FORGE / "scripts"
 FORGE_COREAI = FORGE / "coreai"
 BRIDGE = FORGE_COREAI / "swift_bridge"
-GPTQ_TAG = "lut4_gptq_aw_asym_mix128"
+GPTQ_TAG = "lut4_gptq_mix128_int8first8"          # quant/gptq.sh, then quant/early_int8.py
 
 os.environ.setdefault("MODEL", str(SRC_MODEL))
 os.environ.setdefault("EMBED_NPY", str(WORK / "embed_tokens_fp16.npy"))   # written on first use

@@ -3,19 +3,18 @@
 Each row sees only its ancestors (and itself): the chunkwise delta rule stays exact with the ancestor matrix in place of
 the causal triangle (the UT-transform system is still nilpotent in topological order; along any root-to-node path every
 quantity equals the plain sequence's), the in-block attention mask is the same matrix, and the depthwise conv1d reads
-its 3 previous inputs through per-row ancestor selections. A path of rows (cmask, last row clast) is committed inside
-the call: rec<j>_out is the state after that path, so the host never keeps pending rows.
+its 3 previous inputs through per-row ancestor selections. A call does not change the state: it returns what each row
+adds to it (kh, vn, cum), and the host adds a path of rows once it knows which of them were right.
 
 Built on anemll-forge coreai/qwen38_coreai_build.py (weights, quantized convs, numerics fixes); nothing there changes.
 
 Inputs  x (1, hid, 1, T)  cos/sin (T, rot)  mask (1, KV) history  anc (T, T) ancestor-or-self 0/1 (topological order)
         tsel (3, T, T + 3) rows of [conv history (3) ; this call (T)] that are 1, 2, 3 tokens back
-        cmask, clast (1, T, 1) committed path rows / its last row
         conv<j> (3, cdim)  rec<j> (nv, dk, dv)   per GDN layer;   k<j>, v<j> (nkv, KV, hd) per attention layer
-Outputs y, rows<j> (T + 3, cdim), rec<j>_out, k<j>_new, v<j>_new (nkv, T, hd)
+Outputs y, rows<j> (T + 3, cdim), kh<j> (nv, T, dk), vn<j> (nv, T, dv), cum<j> (nv, T, 1), k<j>_new, v<j>_new (nkv, T, hd)
 Head    t<T>: x -> logits (T, vocab), pm / ps (T, parts): per-part max and sum exp(logit - max)
 
-    python export/tree_build.py <out dir> [plan, default 0-7,8-15,16-23] [T list, default 2,8,12,24,32]
+    python export/tree_build.py <out dir> [plan, default 0-7,8-15,16-23] [T list, default 2,8,12,32]
 
 T=1 and T=16 compile but give wrong outputs on the M6 ANE: check every new size with check.py.
 env: TREE_KV (history rows, 2048), TREE_PREFILL (prefill entry sizes, 64), TREE_ONLY (one chunk file, or "head"),
@@ -41,7 +40,18 @@ hid, cdim, kd, nk, nv, dk, dv = QB.hid, QB.cdim, QB.kd, QB.nk, QB.nv, QB.dk, QB.
 nkv, hd, rot = QB.nkv, QB.hd, QB.rot
 
 
-def gdn_tree(self, h, conv_hist, rec, anc, tsel, cmask, clast, T):
+def rms_hidden(x, w_plus):
+    """Forge's scale-free RMSNorm with m = max|x| + 1e-3 in place of max(max|x|, 1e-3), which coreai-build cannot compile
+    for the Neural Engine ahead of time. m cancels out of the result."""
+    m = x.abs().amax(1, keepdim=True) + 1e-3
+    xs = x / m
+    return xs * torch.rsqrt((xs * xs).mean(1, keepdim=True) + QB.EPS / (m * m)) * w_plus
+
+
+QB.rms_hidden = rms_hidden          # also used by Forge's own MLP block
+
+
+def gdn_tree(self, h, conv_hist, rec, anc, tsel, T):
     qkv, z, b, a = self.proj(h, T)
     rows = torch.cat([conv_hist, qkv.transpose(0, 1)], 0)                                   # (T + 3, cdim)
     conv = (rows[3:] * self.cw[3:4] + (tsel[0] @ rows) * self.cw[2:3] + (tsel[1] @ rows) * self.cw[1:2]
@@ -69,10 +79,9 @@ def gdn_tree(self, h, conv_hist, rec, anc, tsel, cmask, clast, T):
     u, wk = x[..., :dv], x[..., dv:]
     vn = u - wk @ rec
     o = (qh * torch.exp(cum)) @ rec + ((qh @ kh.transpose(1, 2)) * pair) @ vn
-    total = (cum * clast).sum(1, keepdim=True)                                             # (nv, 1, 1)
-    kd_ = kh * cmask * torch.exp(torch.clamp(total - cum, max=0))
-    rec_out = rec * torch.exp(total) + kd_.transpose(1, 2) @ vn
-    return self.finish(o, z, T), rows, rec_out
+    # Committing rows 0..n-1 (a chain) is done on the host, once it is known which rows were right:
+    # rec * exp(cum[n-1]) + sum_i exp(cum[n-1] - cum[i]) * kh[i]^T vn[i]
+    return self.finish(o, z, T), rows, kh, vn, cum
 
 
 class TreeEntry(nn.Module):
@@ -83,15 +92,15 @@ class TreeEntry(nn.Module):
         self.att_j = [j for j, l in enumerate(layers) if l.kind != "linear_attention"]
 
     def input_names(self):
-        return (["x", "cos", "sin", "mask", "anc", "tsel", "cmask", "clast"]
+        return (["x", "cos", "sin", "mask", "anc", "tsel"]
                 + [f"{s}{j}" for j in self.gdn_j for s in ("conv", "rec")]
                 + [f"{s}{j}" for j in self.att_j for s in ("k", "v")])
 
     def output_names(self):
-        return (["y"] + [f"{s}{j}" for j in self.gdn_j for s in ("rows", "rec_out")]
+        return (["y"] + [f"{s}{j}" for j in self.gdn_j for s in ("rows", "kh", "vn", "cum")]
                 + [f"{s}{j}_new" for j in self.att_j for s in ("k", "v")])
 
-    def forward(self, x, cos, sin, mask, anc, tsel, cmask, clast, *rest):
+    def forward(self, x, cos, sin, mask, anc, tsel, *rest):
         it = iter(rest)
         gin = {j: (next(it), next(it)) for j in self.gdn_j}
         ain = {j: (next(it), next(it)) for j in self.att_j}
@@ -102,8 +111,8 @@ class TreeEntry(nn.Module):
             for j, layer in enumerate(self.layers):
                 h = QB.rms_hidden(x, layer.ln1)
                 if j in gin:
-                    y, rows, r = gdn_tree(layer.mix, h, gin[j][0], gin[j][1], anc, tsel, cmask, clast, self.T)
-                    g_out += [rows, r]
+                    y, *new = gdn_tree(layer.mix, h, gin[j][0], gin[j][1], anc, tsel, self.T)
+                    g_out += new
                 else:
                     y, kt, vt = layer.mix(h, cos, sin, mask, ain[j][0], ain[j][1], KV, self.T, None, False, None, False)
                     a_out += [kt, vt]
@@ -115,8 +124,7 @@ class TreeEntry(nn.Module):
     def example(self):
         T, f = self.T, torch.float16
         ex = [torch.randn(1, hid, 1, T, dtype=f) * 0.02, torch.ones(T, rot, dtype=f), torch.zeros(T, rot, dtype=f),
-              torch.zeros(1, KV, dtype=f), torch.tril(torch.ones(T, T, dtype=f)), torch.zeros(3, T, T + 3, dtype=f),
-              torch.zeros(1, T, 1, dtype=f), torch.zeros(1, T, 1, dtype=f)]
+              torch.zeros(1, KV, dtype=f), torch.tril(torch.ones(T, T, dtype=f)), torch.zeros(3, T, T + 3, dtype=f)]
         for _ in self.gdn_j:
             ex += [torch.zeros(3, cdim, dtype=f), torch.zeros(nv, dk, dv, dtype=f)]
         for _ in self.att_j:
@@ -198,7 +206,7 @@ class TreeHead(QB.Head):
 
 def main():
     out, plan = Path(sys.argv[1]), QB.parse_plan(sys.argv[2] if len(sys.argv) > 2 else "0-7,8-15,16-23")
-    Ts = [int(t) for t in (sys.argv[3] if len(sys.argv) > 3 else "2,8,12,24,32").split(",")]
+    Ts = [int(t) for t in (sys.argv[3] if len(sys.argv) > 3 else "2,8,12,32").split(",")]
     PTs = [int(t) for t in os.environ.get("TREE_PREFILL", "64").split(",") if t]
     only = os.environ.get("TREE_ONLY", "")
     out.mkdir(parents=True, exist_ok=True)

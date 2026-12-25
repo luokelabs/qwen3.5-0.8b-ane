@@ -86,5 +86,15 @@ tg = f32(m.run(nodes, 0)[0])
 for b, r in zip(br, rows):
     m.restore(base)
     cmp(f"branch of {len(b)} vs sequence", tg[r], m.run(chain(b), 0, 8)[0])
+if m.lazy:                                            # commit after the call = commit with the call
+    for n in (1, 3, 8):
+        out = []
+        for late in (True, False):
+            m.restore(base)
+            m.run(chain(ids[8:16]), 0 if late else n, 8)
+            if late:
+                m.accept(n)
+            out.append(f32(m.run([Node(ids[8 + n], -1)], 0, 8)[0]))
+        cmp(f"accept {n} of 8 vs commit", out[0], out[1])
 print("OK" if not bad else f"{bad} checks FAILED")
 sys.exit(1 if bad else 0)
